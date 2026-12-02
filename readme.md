@@ -79,7 +79,7 @@ _The nginx pod running on the LKE cluster._
 
 **Goal:** make one commit produce one uniquely identified release, built, deployed and recorded with no manual steps.
 
-- Built the full five-stage pipeline described in [How it works](#how-it-works)
+- Built the full five-stage pipeline described above
 - Wrote the Kubernetes Deployment and Service manifests, templated with `envsubst`
 - Pulled images from a private Docker Hub repository using `imagePullSecrets`
 
