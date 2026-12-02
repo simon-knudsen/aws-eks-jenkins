@@ -44,9 +44,7 @@ _The final pipeline: Jenkins builds the image, pushes it to AWS ECR and deploys 
 
 ## Project iterations
 
-The `master` branch contains the starter application. The pipeline code for each iteration is on its own branch.
-
-### 1. Deploy to EKS from Jenkins ([`deploy-on-k8s`](../../tree/deploy-on-k8s))
+### 1. Deploy to EKS from Jenkins
 
 **Goal:** move deployments off an engineer's laptop and into the pipeline, without spreading cluster admin access.
 
@@ -60,7 +58,7 @@ _All pipeline stages completed, including the deploy to EKS._
 ![Jenkins pipeline console output](images/pipeline-logs.png)
 _Pipeline logs showing the deployment created on the EKS cluster._
 
-### 2. Deploy to Linode LKE ([`deploy-to-lke`](../../tree/deploy-to-lke))
+### 2. Deploy to Linode LKE
 
 **Goal:** check whether the deploy process still works on a cheaper Kubernetes provider, to reduce vendor lock-in.
 
@@ -77,7 +75,7 @@ _All pipeline stages completed, including the deploy to LKE._
 ![kubectl get pod output](images/lke-pod-result.png)
 _The nginx pod running on the LKE cluster._
 
-### 3. Full CI/CD with a private Docker Hub registry ([`jenkins-jobs`](../../tree/jenkins-jobs), earlier history)
+### 3. Full CI/CD with a private Docker Hub registry
 
 **Goal:** make one commit produce one uniquely identified release, built, deployed and recorded with no manual steps.
 
@@ -97,7 +95,7 @@ _The java-maven-app pods created on EKS by the deploy stage._
 ![kubectl describe pod output](images/image-build%20name.png)
 _The pod runs the newly built image `simonknudsen7/demo-app:1.1.12-12` from Docker Hub._
 
-### 4. Switch the registry to AWS ECR ([`jenkins-jobs`](../../tree/jenkins-jobs), latest)
+### 4. Switch the registry to AWS ECR
 
 **Goal:** keep production images inside the AWS account and under IAM, without rebuilding the pipeline.
 
@@ -132,7 +130,7 @@ _The pod runs the image `java-maven-app:1.1.13-14` pulled from ECR._
 ## Challenges and lessons learned
 
 - **Reading Jenkins logs.** Jenkins messages, shell commands, kubectl output and AWS errors all end up in one long log. I learned to go to the failed stage and look for lines starting with `+`, which show the exact command Jenkins ran; the error usually follows right after.
-- **Letting Jenkins push to GitHub.** This was the hardest step. It needed a personal access token with write access stored as a Jenkins credential, a Git user name and email, and an explicit branch in the push (`git push origin HEAD:jenkins-jobs`), because Jenkins checks out a commit, not a branch.
+- **Letting Jenkins push to GitHub.** This was the hardest step. It needed a personal access token with write access stored as a Jenkins credential, a Git user name and email, and an explicit branch in the push (`git push origin HEAD:<branch>`), because Jenkins checks out a commit, not a branch.
 - **Variables across Groovy, the shell and `envsubst`.** Groovy fills in variables inside double quotes, single-quoted commands go to the shell unchanged, and `envsubst` only sees exported variables. Getting the image name into the deployed manifest meant understanding all three layers.
 - **Switching to ECR touched four places.** The image name needs the full registry address, `docker login` must target ECR, Jenkins needs new credentials, and the cluster needs a new pull secret. If any one is wrong, the push or the pod start fails.
 - **Main takeaways:** on EKS, who can deploy is an IAM question; the CI server is infrastructure that has to be maintained; and putting settings like the registry in variables early is what made later changes cheap.
