@@ -49,6 +49,8 @@ Docker images are tagged using the application version and Jenkins build number 
 
 AWS credentials, registry logins, Kubernetes configuration and Git access tokens are stored in the Jenkins Credentials Store.
 
+---
+
 ### 🚀 Iteration 1 – Deploy to AWS EKS from Jenkins
 
 The initial goal was to move Kubernetes deployments from manual execution to Jenkins.
@@ -61,6 +63,8 @@ The initial goal was to move Kubernetes deployments from manual execution to Jen
 ![Jenkins pipeline deployment](images/jenkins-pipeline-k8s.png)
 
 _All pipeline stages completed, including the successful EKS deployment._
+
+---
 
 ### 🌐 Iteration 2 – Deploy to Linode Kubernetes (LKE)
 
@@ -79,6 +83,8 @@ _The LKE cluster node is up and Ready._
 
 _The NGINX pod running on the LKE cluster._
 
+---
+
 ### 🐳 Iteration 3 – Full CI/CD Pipeline with Docker Hub
 
 The third iteration introduced a complete automated CI/CD pipeline, connecting application builds, Docker image creation and Kubernetes deployments.
@@ -96,6 +102,8 @@ _All five stages completed: increment version, build app, build image, deploy an
 ![Java application pods running on EKS](images/jave-maven%20pods%20running.png)
 
 _The Java application pods created on EKS by the deployment stage._
+
+---
 
 ### ☁️ Iteration 4 – Switch to AWS Elastic Container Registry (ECR)
 
