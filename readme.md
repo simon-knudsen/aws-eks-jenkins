@@ -1,152 +1,152 @@
-# From Commit to Kubernetes: CI/CD for a Java App with Jenkins, EKS and LKE
+# Complete CI/CD Pipeline with EKS and AWS ECR
 
-**A pipeline that takes a Java application from a Git commit to running pods on managed Kubernetes in about 30 seconds, with no manual steps. I built it in four iterations across AWS and Linode.**
+An end-to-end CI/CD project that automates the deployment of a Java application to Kubernetes using Jenkins, Docker and AWS EKS.
 
-## Overview
+The pipeline takes an application from a Git commit to running Kubernetes pods in approximately 30 seconds, without manual deployment steps. The project was developed through four iterations, exploring different Kubernetes providers and container registries.
 
-Many teams still deploy by hand. Someone builds the app, picks an image tag and runs `kubectl` from their own laptop. That person becomes a bottleneck, there is no record of what was deployed, and when something breaks nobody can say which build is running in production.
+## 🛠️ Technologies
 
-This project replaces that process with an automated, traceable pipeline. Each of the four iterations solves one part of the problem: deploying from Jenkins, proving the approach works on a second cloud provider, automating versioning and releases, and moving the image registry into AWS.
+| Category | Technologies |
+|---|---|
+| CI/CD | Jenkins, Jenkinsfile, Git |
+| Cloud | AWS EKS, AWS ECR, Linode LKE |
+| Containers | Docker |
+| Orchestration | Kubernetes, kubectl |
+| Build & Versioning | Java, Maven |
+| Scripting | Groovy, Bash, envsubst |
+| Security | Jenkins Credentials, AWS IAM |
 
-## How it works
+## ✨ Features
 
-Every commit runs a Jenkins declarative pipeline with five stages:
+- **Automated CI/CD pipeline:** Automatically triggers a Jenkins pipeline when changes are pushed to Git.
+- **Automatic versioning:** Uses Maven to increment the application patch version.
+- **Application build:** Builds the Java application into a JAR file.
+- **Docker image creation:** Builds and tags Docker images with a version number and Jenkins build number.
+- **Private image registry:** Pushes Docker images to Docker Hub or AWS ECR.
+- **Automated deployment:** Deploys the application to AWS EKS using Kubernetes Deployment and Service manifests.
+- **Deployment traceability:** Connects each deployed application version to its corresponding Jenkins build.
+- **Automated release tracking:** Commits the updated application version back to Git.
 
-1. **Increment version:** Maven raises the patch version (`build-helper:parse-version`, `versions:set`).
-2. **Build app:** Maven builds the Java JAR.
-3. **Build image:** Docker builds the image and pushes it to a private registry (Docker Hub, later AWS ECR).
-4. **Deploy:** `envsubst` fills the image tag into the Kubernetes Deployment and Service manifests, and `kubectl` applies them to EKS (2 replicas, port 80 → 8080).
-5. **Commit version bump:** Jenkins pushes the new version back to Git, so the code always matches what is deployed.
+## ⚙️ The Process
 
-Images are tagged `<version>-<BUILD_NUMBER>` (e.g. `1.1.13-14`), so every running pod traces back to an exact Jenkins build. AWS keys, registry logins, the kubeconfig and the Git token are kept in the Jenkins credentials store and only given to the stages that need them.
+The project was developed in four iterations, gradually introducing more automation and improving the deployment process.
 
-![Project overview](images/ecr-pipeline.png)
-_The final pipeline: Jenkins builds the image, pushes it to AWS ECR and deploys it to EKS._
+### 🔄 CI/CD Pipeline Overview
 
-## Tech stack
+Every Git commit triggers a Jenkins pipeline consisting of five stages:
 
-| Area | Tools and what I did |
-| --- | --- |
-| **CI/CD** | Jenkins multibranch declarative pipeline with separate version, build, image, deploy and release stages |
-| **Containers** | Docker; versioned images pushed to private registries (Docker Hub and AWS ECR) |
-| **Kubernetes** | Deployment and Service manifests, `imagePullSecrets` for private registries, `kubectl`, `envsubst` templating |
-| **Cloud** | AWS EKS, AWS ECR, IAM-based cluster authentication; Linode LKE as a second provider |
-| **Build & release** | Java, Maven, automatic semantic versioning, Git commits made by the pipeline |
-| **Security** | Secrets in the Jenkins credentials store, scoped to individual stages |
+![CI/CD Architecture](images/ci-cd-architecture.png)
 
-## Results
+**Pipeline stages:**
 
-- **About 30 seconds from commit to running pods**, with no manual steps.
-- **Every running pod traces back to its build** through the version and build-number image tag.
-- **Works on two cloud providers:** the same deploy pattern runs on AWS EKS and Linode LKE.
-- **Changing registry was a configuration change, not a rewrite:** moving from Docker Hub to ECR changed the registry variables, credentials and pull secret, but none of the pipeline stages.
-- **No secrets in the code**, and every deployment is logged in Jenkins.
+1. **Increment Version:** Maven automatically increments the application patch version.
+2. **Build Application:** Maven compiles the Java application and creates the JAR file.
+3. **Build Docker Image:** Docker builds the application image and pushes it to the private container registry.
+4. **Deploy to Kubernetes:** Jenkins updates the Kubernetes manifests with the new image tag and deploys the application to AWS EKS.
+5. **Commit Version Update:** Jenkins commits the updated application version back to Git.
 
-## Project iterations
+Docker images are tagged using the application version and Jenkins build number (e.g. `1.1.13-14`). This makes it possible to trace a running application back to its corresponding build.
 
-### 1. Deploy to EKS from Jenkins
+AWS credentials, registry logins, Kubernetes configuration and Git access tokens are stored in the Jenkins Credentials Store.
 
-**Goal:** move deployments off an engineer's laptop and into the pipeline, without spreading cluster admin access.
+### 🚀 Iteration 1 – Deploy to AWS EKS from Jenkins
 
-- Installed `kubectl` and `aws-iam-authenticator` on the Jenkins server
-- Added a kubeconfig for the EKS cluster and AWS credentials to Jenkins
-- Extended the Jenkinsfile with a deploy stage that connects to EKS
+The initial goal was to move Kubernetes deployments from manual execution to Jenkins.
 
-![Jenkins pipeline stage view](images/jenkins-pipeline-k8s.png)
-_All pipeline stages completed, including the deploy to EKS._
+- Configured Jenkins to connect to the AWS EKS cluster.
+- Installed the required Kubernetes and AWS authentication tools.
+- Added AWS credentials and Kubernetes configuration to Jenkins.
+- Created a deployment stage in the Jenkins pipeline.
 
-![Jenkins pipeline console output](images/pipeline-logs.png)
-_Pipeline logs showing the deployment created on the EKS cluster._
+![Jenkins pipeline deployment](images/jenkins-pipeline-k8s.png)
 
-### 2. Deploy to Linode LKE
+_All pipeline stages completed, including the successful EKS deployment._
 
-**Goal:** check whether the deploy process still works on a cheaper Kubernetes provider, to reduce vendor lock-in.
+### 🌐 Iteration 2 – Deploy to Linode Kubernetes (LKE)
 
-- Created a Kubernetes cluster on Linode LKE
-- Replaced the manual server setup from iteration 1 with the Kubernetes CLI plugin (`withKubeConfig`), which loads the kubeconfig only for the deploy step
-- Deployed a test nginx workload to the LKE cluster
+The second iteration explored deploying the application to another managed Kubernetes provider to understand portability and reduce cloud provider dependency.
 
-![kubectl get node output](images/linode.png)
+- Created a managed Kubernetes cluster using Linode LKE.
+- Replaced the initial manual kubeconfig setup with the Jenkins Kubernetes CLI plugin (`withKubeConfig`).
+- Deployed a test NGINX application to the LKE cluster.
+- Verified that the deployment process worked with a different Kubernetes provider.
+
+![Linode LKE cluster](images/linode.png)
+
 _The LKE cluster node is up and Ready._
 
-![Jenkins pipeline stage view](images/deploy-to-lke.png)
-_All pipeline stages completed, including the deploy to LKE._
+![NGINX pod running on LKE](images/lke-pod-result.png)
 
-![kubectl get pod output](images/lke-pod-result.png)
-_The nginx pod running on the LKE cluster._
+_The NGINX pod running on the LKE cluster._
 
-### 3. Full CI/CD with a private Docker Hub registry
+### 🐳 Iteration 3 – Full CI/CD Pipeline with Docker Hub
 
-**Goal:** make one commit produce one uniquely identified release, built, deployed and recorded with no manual steps.
+The third iteration introduced a complete automated CI/CD pipeline, connecting application builds, Docker image creation and Kubernetes deployments.
 
-- Built the full five-stage pipeline described above
-- Wrote the Kubernetes Deployment and Service manifests, templated with `envsubst`
-- Pulled images from a private Docker Hub repository using `imagePullSecrets`
+- Implemented all five Jenkins pipeline stages.
+- Configured automatic application versioning using Maven.
+- Created Kubernetes Deployment and Service manifests.
+- Used `envsubst` to dynamically insert Docker image tags into Kubernetes manifests.
+- Configured private Docker Hub authentication using Kubernetes `imagePullSecrets`.
 
-![Project overview](images/Overview.png)
-_Pipeline overview with Docker Hub as the registry._
+![Jenkins CI/CD pipeline](images/complete-deployment-pipeline.png)
 
-![Jenkins pipeline stage view](images/complete-deployment-pipeline.png)
 _All five stages completed: increment version, build app, build image, deploy and commit version update._
 
-![kubectl get pod output](images/jave-maven%20pods%20running.png)
-_The java-maven-app pods created on EKS by the deploy stage._
+![Java application pods running on EKS](images/jave-maven%20pods%20running.png)
 
-![kubectl describe pod output](images/image-build%20name.png)
-_The pod runs the newly built image `simonknudsen7/demo-app:1.1.12-12` from Docker Hub._
+_The Java application pods created on EKS by the deployment stage._
 
-### 4. Switch the registry to AWS ECR
+### ☁️ Iteration 4 – Switch to AWS Elastic Container Registry (ECR)
 
-**Goal:** keep production images inside the AWS account and under IAM, without rebuilding the pipeline.
+The final iteration moved the container registry from Docker Hub to AWS ECR, keeping the images within the AWS environment.
 
-- Created a private ECR repository
-- Pointed the registry variables (`DOCKER_REPO_SERVER`, `DOCKER_REPO`) and Jenkins credentials at ECR
-- Added a new cluster pull secret (`aws-registry-key`); the pipeline stages stayed the same
+- Created a private Amazon ECR repository.
+- Updated the Jenkins pipeline to authenticate and push images to ECR.
+- Configured a Kubernetes image pull secret for accessing the private ECR repository.
+- Verified that the application could be deployed using images stored in ECR.
+- Kept the existing pipeline stages unchanged.
 
-![Jenkins pipeline stage view](images/pipeline-success.png)
+![Jenkins pipeline with AWS ECR](images/pipeline-success.png)
+
 _All five stages completed with ECR as the registry._
 
-![AWS ECR repository images](images/aws-ecr-image.png)
+![AWS ECR repository](images/aws-ecr-image.png)
+
 _The newly built image `1.1.13-14` in the private `java-maven-app` ECR repository._
 
-![kubectl get pod output](images/pods-created.png)
-_The java-maven-app pods created on EKS by the deploy stage._
+![Java application pods running on EKS](images/pods-created.png)
 
-![kubectl describe pod output](images/image%20url%20from%20ecr.png)
-_The pod runs the image `java-maven-app:1.1.13-14` pulled from ECR._
+_The Java application pods created on EKS using the image pulled from ECR._
 
-## Key design decisions and trade-offs
+## 📚 What I Learned
 
-| Decision | Why | Trade-off |
-| --- | --- | --- |
-| **EKS** instead of self-managed Kubernetes or ECS | AWS runs the control plane; standard Kubernetes carries over to other providers | Fixed hourly control-plane fee |
-| **IAM authentication** (`aws-iam-authenticator`) | Cluster access is granted and revoked centrally in IAM | Uses long-lived AWS access keys for now |
-| **Linode LKE** as a second provider | Lower-cost managed Kubernetes; tests portability | No equivalent to IAM or ECR, so access and registry are set up separately |
-| **`withKubeConfig` plugin** instead of tools installed on the server | Nothing to install on Jenkins; kubeconfig only exists during the deploy step | One more plugin to keep updated |
-| **`<version>-<BUILD_NUMBER>` tags** instead of `latest` | Every tag is unique and links to an exact build | The pipeline's own version-bump commit can trigger a build loop unless ignored |
-| **`envsubst`** instead of Helm or Kustomize | Simplest tool that solves the templating problem | No release history or built-in rollback |
-| **ECR** instead of Docker Hub | IAM-controlled, same region as the cluster, no pull rate limits | More AWS lock-in, the opposite of iteration 2; right for a team already committed to EKS |
+During this project, I gained practical experience with CI/CD automation, cloud infrastructure, containerization and Kubernetes deployments.
 
-## Challenges and lessons learned
+**Jenkins and CI/CD:**
 
-- **Reading Jenkins logs.** Jenkins messages, shell commands, kubectl output and AWS errors all end up in one long log. I learned to go to the failed stage and look for lines starting with `+`, which show the exact command Jenkins ran; the error usually follows right after.
-- **Letting Jenkins push to GitHub.** This was the hardest step. It needed a personal access token with write access stored as a Jenkins credential, a Git user name and email, and an explicit branch in the push (`git push origin HEAD:<branch>`), because Jenkins checks out a commit, not a branch.
-- **Variables across Groovy, the shell and `envsubst`.** Groovy fills in variables inside double quotes, single-quoted commands go to the shell unchanged, and `envsubst` only sees exported variables. Getting the image name into the deployed manifest meant understanding all three layers.
-- **Switching to ECR touched four places.** The image name needs the full registry address, `docker login` must target ECR, Jenkins needs new credentials, and the cluster needs a new pull secret. If any one is wrong, the push or the pod start fails.
-- **Main takeaways:** on EKS, who can deploy is an IAM question; the CI server is infrastructure that has to be maintained; and putting settings like the registry in variables early is what made later changes cheap.
+- Building declarative Jenkins pipelines with multiple stages.
+- Managing credentials and environment variables in Jenkins.
+- Automating application builds, versioning and deployments.
+- Troubleshooting pipeline failures using Jenkins console logs.
 
-## Next steps: path to production
+**Docker and Container Registries:**
 
-These iterations focus on a working end-to-end pipeline. To run it for a real team, I would close these gaps:
+- Building Docker images for Java applications.
+- Tagging images using application versions and build numbers.
+- Pushing and pulling images from private registries.
+- Integrating Docker Hub and AWS ECR with Kubernetes.
 
-| Gap | Fix | Why it matters |
-| --- | --- | --- |
-| Long-lived AWS access keys | IAM roles for Jenkins, IRSA for workloads | Credentials that never expire are the biggest security risk here |
-| Static ECR credential | `aws ecr get-login-password` at build time, or image pulls through the node IAM role | ECR tokens expire after 12 hours |
-| `envsubst` has no rollback | Helm chart deployed through GitOps (e.g. Argo CD) | Release history, one-command rollback, cluster kept in sync with Git |
-| Clusters and registry created by hand | Terraform for EKS/LKE and ECR | Environments can be reviewed, rebuilt and recreated per stage |
-| Version-bump commit triggers a new build | Configure Jenkins to ignore `ci: version bump` commits | Prevents build loops and wasted CI time |
-| Deploy tools installed on the Jenkins server | Run deploy steps in a container agent | Tool versions are pinned and recorded in code |
-| Jenkins has cluster-admin access | Dedicated Kubernetes role limited to its namespace | Least privilege |
-| Deployment has no health checks or limits | Readiness/liveness probes, CPU/memory requests and limits | Kubernetes can detect unhealthy pods and schedule sensibly |
-| Images are not scanned | ECR image scanning and lifecycle policies | Catches known vulnerabilities and cleans up old images |
+**AWS and Kubernetes:**
+
+- Deploying applications to managed Kubernetes clusters using AWS EKS.
+- Configuring Kubernetes Deployments, Services and image pull secrets.
+- Understanding how Jenkins authenticates and communicates with an EKS cluster.
+- Using kubectl to inspect and troubleshoot Kubernetes resources.
+
+**Automation and Integration:**
+
+- Using Maven to automate application versioning.
+- Working with Groovy and shell commands inside Jenkins pipelines.
+- Using `envsubst` to dynamically configure Kubernetes manifests.
+- Automating Git commits directly from Jenkins.
